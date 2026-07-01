@@ -1,0 +1,712 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>云匠工坊 — 云计算运维工匠工坊</title>
+<style>
+/* ===== 基础 ===== */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter','Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  background:#060a12;color:#e0e8f0;overflow-x:hidden;cursor:default
+}
+::selection{background:rgba(0,212,255,.35);color:#fff}
+:root{
+  --cyan:#00d4ff;--blue:#0066ff;--purple:#8b5cf6;
+  --cyan-dim:rgba(0,212,255,.12);--blue-dim:rgba(0,102,255,.1);
+  --bg-deep:#060a12;--bg-card:rgba(255,255,255,.025);
+  --border-light:rgba(255,255,255,.06);
+  --text-muted:rgba(255,255,255,.5);
+  --nav-h:68px;--radius:14px;
+  --ct:all .45s cubic-bezier(.22,1,.36,1)
+}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg-deep)}
+::-webkit-scrollbar-thumb{background:var(--cyan-dim);border-radius:3px}
+
+/* ===== Preloader ===== */
+.preloader{position:fixed;inset:0;z-index:99999;background:#060a12;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px;transition:opacity .8s,visibility .8s}
+.preloader.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.preloader .logo-text{font-size:1.5rem;font-weight:700;background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:pulse 2s ease-in-out infinite}
+.preloader .bar{width:160px;height:2px;background:var(--border-light);border-radius:2px;overflow:hidden;position:relative}
+.preloader .bar::after{content:'';position:absolute;top:0;left:-80px;width:80px;height:100%;background:linear-gradient(90deg,transparent,var(--cyan),var(--purple),transparent);animation:loadSweep 1.2s ease-in-out infinite}
+@keyframes loadSweep{0%{left:-80px}100%{left:160px}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+
+/* ===== 3D Canvas ===== */
+#three-canvas{position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+
+/* ===== 导航 ===== */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:var(--nav-h);padding:0 32px;display:flex;justify-content:space-between;align-items:center;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);background:rgba(6,10,18,.7);border-bottom:1px solid var(--border-light);transition:transform .5s cubic-bezier(.22,1,.36,1)}
+nav.hidden{transform:translateY(-100%)}
+nav .logo{display:flex;align-items:center;gap:10px;font-size:1.1rem;font-weight:700;text-decoration:none;color:#e0e8f0;letter-spacing:1px}
+nav .logo .logo-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--cyan),var(--purple));color:#060a12;font-weight:700;font-size:1.1rem}
+nav ul{display:flex;gap:2px;list-style:none}
+nav ul li a{padding:8px 18px;border-radius:8px;color:var(--text-muted);text-decoration:none;font-size:.85rem;letter-spacing:.3px;transition:var(--ct);position:relative}
+nav ul li a:hover{color:#e0e8f0;background:rgba(255,255,255,.04)}
+nav ul li a.active{color:var(--cyan);background:var(--cyan-dim)}
+.menu-toggle{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px;background:none;border:none}
+.menu-toggle span{display:block;width:22px;height:1.5px;background:var(--text-muted);transition:var(--ct);border-radius:2px}
+.menu-toggle.active span:nth-child(1){transform:rotate(45deg) translate(4px,5px);background:var(--cyan)}
+.menu-toggle.active span:nth-child(2){opacity:0}
+.menu-toggle.active span:nth-child(3){transform:rotate(-45deg) translate(4px,-5px);background:var(--cyan)}
+
+/* ===== Hero ===== */
+.hero{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:100px 24px 40px}
+.hero .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 18px;border:1px solid rgba(0,212,255,.25);border-radius:100px;font-size:.72rem;color:var(--cyan);letter-spacing:2px;margin-bottom:28px;backdrop-filter:blur(6px);animation:fadeUp .6s .1s both}
+.hero h1{font-size:clamp(2.2rem,6vw,4.5rem);font-weight:800;line-height:1.15;margin-bottom:20px;position:relative;z-index:1}
+.hero h1 .grad{background:linear-gradient(135deg,var(--cyan) 0%,#4a9eff 40%,var(--purple) 100%);background-size:200% 200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gradShift 4s ease-in-out infinite}
+@keyframes gradShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.hero h1 .glitch-wrap{position:relative;display:inline-block}
+.hero h1 .glitch-wrap::before,.hero h1 .glitch-wrap::after{
+  content:attr(data-text);position:absolute;top:0;left:0;width:100%;height:100%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));opacity:0;pointer-events:none
+}
+.hero h1 .glitch-wrap:hover::before{opacity:.6;animation:glitch1 .3s;clip-path:inset(20% 0 50% 0)}
+.hero h1 .glitch-wrap:hover::after{opacity:.6;animation:glitch2 .3s;clip-path:inset(60% 0 10% 0)}
+@keyframes glitch1{0%{transform:translate(-2px,-1px)}100%{transform:translate(2px,1px)}}
+@keyframes glitch2{0%{transform:translate(2px,1px)}100%{transform:translate(-1px,-2px)}}
+.hero p{color:var(--text-muted);font-size:clamp(.95rem,1.6vw,1.15rem);max-width:560px;line-height:1.8;margin-bottom:40px;animation:fadeUp .6s .4s both}
+.hero-actions{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;animation:fadeUp .6s .7s both}
+.hero .stats-mini{display:flex;gap:40px;margin-top:60px;animation:fadeUp .6s 1s both}
+.hero .stats-mini .sm-item{text-align:center}
+.hero .stats-mini .sm-num{font-size:1.6rem;font-weight:700;background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero .stats-mini .sm-label{font-size:.7rem;color:var(--text-muted);letter-spacing:1px;margin-top:2px}
+.scroll-ind{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;color:rgba(255,255,255,.2);font-size:.65rem;letter-spacing:2px;z-index:1;animation:fadeUp .6s 1.3s both}
+.scroll-ind .mouse-w{width:20px;height:32px;border:1.5px solid rgba(255,255,255,.2);border-radius:8px;position:relative}
+.scroll-ind .mouse-w::after{content:'';position:absolute;top:4px;left:50%;transform:translateX(-50%);width:2px;height:6px;background:var(--cyan);border-radius:2px;animation:scrl 1.8s ease-in-out infinite}
+@keyframes scrl{0%{transform:translateX(-50%) translateY(0);opacity:1}100%{transform:translateX(-50%) translateY(12px);opacity:0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 30px;border-radius:100px;text-decoration:none;font-size:.9rem;font-weight:500;transition:var(--ct);position:relative;overflow:hidden;letter-spacing:.3px}
+.btn-pri{background:linear-gradient(135deg,var(--cyan),var(--blue));color:#060a12;border:none;box-shadow:0 4px 28px rgba(0,212,255,.2)}
+.btn-pri:hover{transform:translateY(-3px);box-shadow:0 8px 40px rgba(0,212,255,.35)}
+.btn-sec{background:transparent;color:#e0e8f0;border:1px solid rgba(255,255,255,.12)}
+.btn-sec:hover{border-color:var(--cyan);color:var(--cyan);transform:translateY(-3px);box-shadow:0 0 30px rgba(0,212,255,.08)}
+.btn-ghost{color:var(--text-muted);text-decoration:none;font-size:.88rem;transition:var(--ct)}
+.btn-ghost:hover{color:var(--cyan)}
+
+/* ===== Section ===== */
+section{padding:120px 48px;position:relative;z-index:1}
+.sec-inner{max-width:1200px;margin:0 auto}
+.sec-header{text-align:center;margin-bottom:64px}
+.sec-header .lb{display:inline-flex;align-items:center;gap:6px;padding:5px 16px;border:1px solid rgba(0,212,255,.2);border-radius:100px;font-size:.68rem;color:var(--cyan);letter-spacing:2px;margin-bottom:18px}
+.sec-header h2{font-size:clamp(1.8rem,3.5vw,2.6rem);font-weight:700}
+.sec-header h2 .g{background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sec-header p{color:var(--text-muted);margin-top:14px;max-width:500px;margin-inline:auto;line-height:1.7}
+
+/* ===== Grid & Cards ===== */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.card{
+  background:var(--bg-card);border:1px solid var(--border-light);
+  border-radius:var(--radius);padding:36px 28px;position:relative;overflow:hidden;
+  transition:var(--ct);transform-style:preserve-3d;perspective:800px;
+  opacity:0;transform:translateY(30px)
+}
+.card.visible{opacity:1;transform:translateY(0)}
+.card::before{content:'';position:absolute;inset:-1px;border-radius:var(--radius);padding:1px;background:linear-gradient(135deg,transparent,rgba(0,212,255,.2),transparent);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .5s}
+.card:hover::before{opacity:1}
+.card:hover{border-color:transparent;transform:translateY(-6px) scale(1.02);box-shadow:0 20px 60px rgba(0,212,255,.08)}
+.card .c-icon{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;margin-bottom:20px;background:var(--cyan-dim);color:var(--cyan)}
+.card .c-icon.p{background:rgba(139,92,246,.12);color:var(--purple)}
+.card .c-icon.b{background:rgba(0,102,255,.1);color:var(--blue)}
+.card h3{font-size:1.05rem;margin-bottom:10px}
+.card p{color:var(--text-muted);line-height:1.7;font-size:.85rem}
+
+/* ===== Dataflow Section ===== */
+.dataflow-sec{position:relative;overflow:hidden;background:linear-gradient(180deg,transparent,rgba(0,212,255,.03),transparent)}
+#dataflow-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.5}
+.dataflow-sec .sec-inner{position:relative;z-index:1}
+
+/* ===== Stats ===== */
+.stats-sec{background:linear-gradient(180deg,transparent,rgba(0,212,255,.04),transparent);border-top:1px solid rgba(0,212,255,.1);border-bottom:1px solid rgba(0,212,255,.1)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;max-width:900px;margin:0 auto;text-align:center}
+.stat-item{opacity:0;transform:scale(.8);transition:var(--ct)}
+.stat-item.visible{opacity:1;transform:scale(1)}
+.stat-item .num{font-size:clamp(2.2rem,4vw,3.2rem);font-weight:800;background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.2}
+.stat-item .lb{color:var(--text-muted);font-size:.82rem;margin-top:6px}
+
+/* ===== Timeline ===== */
+.tl{position:relative;max-width:720px;margin:0 auto;padding-left:40px}
+.tl::before{content:'';position:absolute;left:14px;top:8px;bottom:8px;width:1.5px;background:linear-gradient(180deg,transparent,var(--cyan) 10%,var(--purple) 80%,transparent)}
+.tl-item{position:relative;margin-bottom:48px;padding-left:32px;opacity:0;transform:translateX(-20px);transition:all .6s cubic-bezier(.22,1,.36,1)}
+.tl-item.visible{opacity:1;transform:translateX(0)}
+.tl-item::before{content:'';position:absolute;left:-30px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--cyan);border:2.5px solid var(--bg-deep);box-shadow:0 0 0 2px rgba(0,212,255,.3),0 0 16px rgba(0,212,255,.2)}
+.tl-item .yr{font-size:.72rem;color:var(--cyan);letter-spacing:2px;margin-bottom:4px}
+.tl-item h3{font-size:1.15rem;margin-bottom:6px}
+.tl-item p{color:var(--text-muted);line-height:1.7;font-size:.85rem}
+
+/* ===== Contact ===== */
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+.cinfo .ci{display:flex;align-items:flex-start;gap:14px;margin-bottom:28px;opacity:0;transform:translateX(-14px);transition:var(--ct)}
+.cinfo .ci.visible{opacity:1;transform:translateX(0)}
+.cinfo .ci-icon{width:40px;height:40px;border-radius:8px;flex-shrink:0;background:var(--cyan-dim);display:flex;align-items:center;justify-content:center;color:var(--cyan);font-size:1.1rem}
+.cinfo h4{font-size:.9rem;margin-bottom:3px}
+.cinfo p{color:var(--text-muted);font-size:.85rem;line-height:1.6}
+.frm{display:flex;flex-direction:column;gap:16px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:.78rem;color:var(--text-muted);letter-spacing:.5px}
+.fg input,.fg textarea{padding:13px 16px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--border-light);color:#e0e8f0;font-size:.88rem;font-family:inherit;transition:var(--ct);outline:none}
+.fg input:focus,.fg textarea:focus{border-color:var(--cyan);background:rgba(0,212,255,.06);box-shadow:0 0 0 3px rgba(0,212,255,.1)}
+.fg textarea{min-height:120px;resize:vertical}
+
+/* ===== CTA ===== */
+.cta-sec{text-align:center;padding:120px 48px}
+.cta-sec h2{font-size:clamp(1.8rem,3.5vw,2.8rem);margin-bottom:16px}
+.cta-sec p{color:var(--text-muted);max-width:460px;margin:0 auto 36px;line-height:1.7}
+
+/* ===== Footer ===== */
+footer{border-top:1px solid var(--border-light);padding:40px;text-align:center;color:var(--text-muted);font-size:.8rem;line-height:1.8}
+footer a{color:var(--text-muted);text-decoration:none;transition:color .3s}
+footer a:hover{color:var(--cyan)}
+.reveal{opacity:0;transform:translateY(24px);transition:all .7s cubic-bezier(.22,1,.36,1)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.r1{transition-delay:.1s}.r2{transition-delay:.2s}.r3{transition-delay:.3s}.r4{transition-delay:.4s}.r5{transition-delay:.5s}
+.cursor-glow{position:fixed;top:0;left:0;width:400px;height:400px;border-radius:50%;pointer-events:none;z-index:9997;background:radial-gradient(circle,rgba(0,212,255,.04) 0%,transparent 60%);transform:translate(-50%,-50%);transition:opacity .3s}
+.trail-wrap{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9996}
+.t-dot{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(0,212,255,.5),transparent);width:var(--s);height:var(--s);transform:translate(-50%,-50%);transition:opacity .6s;opacity:var(--o)}
+
+@media(max-width:1024px){.grid3,.grid4{grid-template-columns:repeat(2,1fr)}.contact-grid{grid-template-columns:1fr;gap:40px}.stats-grid{grid-template-columns:repeat(2,1fr);gap:32px}}
+@media(max-width:768px){
+  nav{padding:0 16px}nav ul{position:fixed;top:var(--nav-h);left:0;right:0;flex-direction:column;background:rgba(6,10,18,.97);backdrop-filter:blur(16px);padding:12px 16px;border-bottom:1px solid var(--border-light);transform:translateY(-110%);opacity:0;transition:var(--ct);gap:0}
+  nav ul.open{transform:translateY(0);opacity:1}nav ul li a{display:block;padding:10px 14px}
+  .menu-toggle{display:flex}section{padding:80px 20px}
+  .grid3,.grid4{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,1fr);gap:24px}
+  .hero .stats-mini{flex-wrap:wrap;gap:24px;justify-content:center}
+}
+@media(max-width:480px){.stats-grid{grid-template-columns:1fr;gap:20px}}
+</style>
+</head>
+<body>
+<div class="preloader" id="preloader">
+  <div class="logo-text">☁ 云匠工坊</div>
+  <div class="bar"></div>
+</div>
+<div class="cursor-glow" id="cursorGlow"></div>
+<div class="trail-wrap" id="trailWrap"></div>
+<canvas id="three-canvas"></canvas>
+<nav id="nav">
+  <a href="#hero" class="logo"><span class="logo-icon">云</span>云匠工坊</a>
+  <button class="menu-toggle" aria-label="菜单"><span></span><span></span><span></span></button>
+  <ul>
+    <li><a href="#hero" data-nav>首页</a></li>
+    <li><a href="#about" data-nav>关于</a></li>
+    <li><a href="#services" data-nav>服务</a></li>
+    <li><a href="#timeline" data-nav>历程</a></li>
+    <li><a href="#contact" data-nav>联系</a></li>
+  </ul>
+</nav>
+<!-- Hero -->
+<section class="hero" id="hero">
+  <div class="badge">✦ 云计算运维 · 专业服务</div>
+  <h1><span class="grad">云上运维</span><br><span class="glitch-wrap" data-text="工匠精神">工匠精神</span></h1>
+  <p>我们是专注于云计算基础设施运维的技术团队<br>用工程化的思维和工匠般的专注，守护每一行云上业务</p>
+  <div class="hero-actions">
+    <a href="#services" class="btn btn-pri">探索服务 →</a>
+    <a href="#contact" class="btn btn-sec">联系我们</a>
+  </div>
+  <div class="stats-mini">
+    <div class="sm-item"><div class="sm-num">500+</div><div class="sm-label">服务客户</div></div>
+    <div class="sm-item"><div class="sm-num">99.99%</div><div class="sm-label">可用性保障</div></div>
+    <div class="sm-item"><div class="sm-num">7×24</div><div class="sm-label">运维值守</div></div>
+  </div>
+  <div class="scroll-ind"><div class="mouse-w"></div><span>向下滚动</span></div>
+</section>
+<!-- About -->
+<section id="about">
+  <div class="sec-inner">
+    <div class="sec-header reveal">
+      <div class="lb">✦ 关于云匠</div>
+      <h2>以<span class="g">工匠之心</span> 做云上运维</h2>
+      <p>我们是一群对技术有执着追求的人——不满足于"能用"，追求的是"极致"。在云计算的世界里，用工程化的严谨守护每一行业务。</p>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="c-icon">🛡️</div><h3>专业认证</h3><p>AWS / Azure / 阿里云 官方认证合作伙伴，团队成员持有 50+ 项云认证。</p></div>
+      <div class="card"><div class="c-icon p">📐</div><h3>工程化体系</h3><p>Infrastructure as Code、GitOps、不可变基础设施，用工程方法管理云上一切。</p></div>
+      <div class="card"><div class="c-icon b">📊</div><h3>数据驱动</h3><p>全链路可观测性，用数据做决策，从被动救火到主动预防的运维进化。</p></div>
+    </div>
+  </div>
+</section>
+<!-- Dataflow Visualization -->
+<section class="dataflow-sec" id="services">
+  <canvas id="dataflow-canvas"></canvas>
+  <div class="sec-inner">
+    <div class="sec-header reveal">
+      <div class="lb">✦ 核心服务</div>
+      <h2>全栈云上 <span class="g">运维能力</span></h2>
+      <p>覆盖规划设计、迁移上云、日常运维、安全合规、成本优化的全生命周期服务</p>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="c-icon">☁️</div><h3>云架构咨询</h3><p>从传统架构到云原生的演进路线规划，高可用、容灾、弹性伸缩方案设计。</p></div>
+      <div class="card"><div class="c-icon p">🔄</div><h3>迁移上云</h3><p>平滑迁移，零停机。覆盖应用、数据库、存储的全量迁移方案设计与执行。</p></div>
+      <div class="card"><div class="c-icon b">🔧</div><h3>7×24 运维</h3><p>多层监控告警体系、自动化故障处理、定期健康巡检，让业务高枕无忧。</p></div>
+      <div class="card"><div class="c-icon">🔒</div><h3>安全合规</h3><p>云安全 posture 管理、漏洞扫描、合规检查、安全事件响应一站式服务。</p></div>
+      <div class="card"><div class="c-icon p">💰</div><h3>成本优化</h3><p>FinOps 实践，云资源使用分析、预留实例规划、自动伸缩策略，节省 30%+。</p></div>
+      <div class="card"><div class="c-icon b">🤖</div><h3>AIOps 智能运维</h3><p>基于机器学习的异常检测、根因分析、故障预测，让运维更智能。</p></div>
+    </div>
+  </div>
+</section>
+<!-- Stats -->
+<section class="stats-sec">
+  <div class="stats-grid">
+    <div class="stat-item" data-count><div class="num"><span data-target="500">0</span>+</div><div class="lb">服务客户</div></div>
+    <div class="stat-item" data-count><div class="num"><span data-target="3000">0</span>+</div><div class="lb">管理节点</div></div>
+    <div class="stat-item" data-count><div class="num"><span data-target="9999">0</span>.<span data-target="9">0</span>%</div><div class="lb">平均可用性</div></div>
+    <div class="stat-item" data-count><div class="num"><span data-target="7">0</span>年</div><div class="lb">持续服务</div></div>
+  </div>
+</section>
+<!-- Timeline -->
+<section id="timeline">
+  <div class="sec-inner">
+    <div class="sec-header reveal">
+      <div class="lb">✦ 发展历程</div>
+      <h2>从<span class="g">初心</span>到卓越</h2>
+      <p>七年深耕，每一步都因对技术的热爱和对客户的承诺而坚定</p>
+    </div>
+    <div class="tl">
+      <div class="tl-item" data-reveal><div class="yr">2019 · 创立</div><h3>车库里的梦想</h3><p>三位云架构师在杭州创立云匠工坊，专注云原生运维服务。</p></div>
+      <div class="tl-item" data-reveal><div class="yr">2020 · 首单</div><h3>第一个大客户</h3><p>签约某金融科技公司，完成从 IDC 到 AWS 的全量迁移，零故障。</p></div>
+      <div class="tl-item" data-reveal><div class="yr">2022 · 扩容</div><h3>全国布局</h3><p>在上海、深圳设立办事处，服务覆盖华东、华南、华北，团队突破 80 人。</p></div>
+      <div class="tl-item" data-reveal><div class="yr">2024 · AI 赋能</div><h3>AIOps 平台发布</h3><p>自研智能运维平台上线，实现故障预测和自动修复，SLA 提升至 99.99%。</p></div>
+    </div>
+  </div>
+</section>
+<!-- Contact -->
+<section id="contact">
+  <div class="sec-inner">
+    <div class="sec-header reveal">
+      <div class="lb">✦ 联系我们</div>
+      <h2>让 <span class="g">对话</span> 开始</h2>
+      <p>无论你想咨询云架构方案、寻求运维支持，还是想加入我们</p>
+    </div>
+    <div class="contact-grid">
+      <div class="cinfo">
+        <div class="ci"><div class="ci-icon">📍</div><div><h4>公司地址</h4><p>杭州市西湖区文三路 478 号 · 华星时代广场 18F</p></div></div>
+        <div class="ci"><div class="ci-icon">📧</div><div><h4>邮箱</h4><p>contact@yunjiang.com · support@yunjiang.com</p></div></div>
+        <div class="ci"><div class="ci-icon">💬</div><div><h4>微信</h4><p>公众号：云匠工坊 · 技术交流群：云上运维社</p></div></div>
+      </div>
+      <div class="frm" id="contactForm">
+        <div class="fg"><label>姓名 *</label><input type="text" id="formName" placeholder="你的名字" required></div>
+        <div class="fg"><label>邮箱 *</label><input type="email" id="formEmail" placeholder="your@email.com" required></div>
+        <div class="fg"><label>公司</label><input type="text" id="formCompany" placeholder="公司名称"></div>
+        <div class="fg"><label>需求描述</label><textarea id="formMessage" placeholder="请描述你的需求..."></textarea></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-pri" id="submitBtn" style="border:none;cursor:pointer;font-family:inherit;font-size:.9rem;display:inline-flex;align-items:center;gap:8px;padding:13px 30px;border-radius:100px;font-weight:500;transition:all .45s cubic-bezier(.22,1,.36,1);background:linear-gradient(135deg,#00d4ff,#0066ff);color:#060a12;box-shadow:0 4px 28px rgba(0,212,255,.2)">发送消息 →</button>
+          <span id="formStatus" style="font-size:.82rem;color:rgba(255,255,255,.5)"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- CTA -->
+<section class="cta-sec">
+  <div class="sec-inner reveal">
+    <h2>准备好让云上业务<span class="g">更稳定</span>了吗？</h2>
+    <p>与我们聊聊，获取免费的云架构健康检查与优化建议</p>
+    <a href="#contact" class="btn btn-pri" style="font-size:.95rem;padding:14px 36px">立即咨询 →</a>
+  </div>
+</section>
+<footer>
+  <p>© 2026 云计算运维工匠工坊 · 云匠工坊 &mdash; 以工匠之心，守护云端</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================
+   云匠工坊 — 全局 JavaScript
+   3D 粒子背景 + 粒子网络 + 微交互
+   ============================================ */
+(function() {
+  'use strict';
+
+  // ========== 0. Preloader ==========
+  window.addEventListener('load', function() {
+    var p = document.getElementById('preloader');
+    setTimeout(function() {
+      p.classList.add('hidden');
+      setTimeout(function(){p.style.display='none'},800);
+    }, 600);
+  });
+
+  // ========== 1. Three.js 3D 粒子背景 ==========
+  (function() {
+    if (typeof THREE === 'undefined') return;
+    var canvas = document.getElementById('three-canvas');
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+    camera.position.z = 30;
+    var renderer = new THREE.WebGLRenderer({canvas:canvas, alpha:true, antialias:true});
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    // 粒子
+    var particlesGeo = new THREE.BufferGeometry();
+    var count = 1800;
+    var pos = new Float32Array(count*3);
+    var colors = new Float32Array(count*3);
+    var sizes = new Float32Array(count);
+    for(var i=0;i<count;i++){
+      var r = 40 * Math.cbrt(Math.random());
+      var theta = Math.random()*Math.PI*2;
+      var phi = Math.acos(2*Math.random()-1);
+      pos[i*3] = r*Math.sin(phi)*Math.cos(theta);
+      pos[i*3+1] = r*Math.sin(phi)*Math.sin(theta);
+      pos[i*3+2] = r*Math.cos(phi);
+      var c = new THREE.Color().setHSL(0.55+Math.random()*0.15, 0.8, 0.5+Math.random()*0.3);
+      colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;
+      sizes[i]=Math.random()*1.5+0.3;
+    }
+    particlesGeo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+    particlesGeo.setAttribute('color', new THREE.BufferAttribute(colors,3));
+    particlesGeo.setAttribute('size', new THREE.BufferAttribute(sizes,1));
+
+    var particleMat = new THREE.PointsMaterial({
+      size:0.15, vertexColors:true, transparent:true, opacity:0.8,
+      blending:THREE.AdditiveBlending, depthWrite:false
+    });
+    var particleSys = new THREE.Points(particlesGeo, particleMat);
+    scene.add(particleSys);
+
+    // 连线（较少）
+    var linesGeo = new THREE.BufferGeometry();
+    var lpos = [];
+    // 随机取 300 个点连线
+    for(var i=0;i<300;i++){
+      var idx = Math.floor(Math.random()*count);
+      var idx2 = Math.floor(Math.random()*count);
+      lpos.push(pos[idx*3],pos[idx*3+1],pos[idx*3+2]);
+      lpos.push(pos[idx2*3],pos[idx2*3+1],pos[idx2*3+2]);
+    }
+    linesGeo.setAttribute('position', new THREE.Float32BufferAttribute(lpos,3));
+    var lineMat = new THREE.LineBasicMaterial({
+      color:0x00d4ff, transparent:true, opacity:0.04
+    });
+    var lineSys = new THREE.LineSegments(linesGeo, lineMat);
+    scene.add(lineSys);
+
+    // 中心发光小球
+    var glowGeo = new THREE.SphereGeometry(0.6, 16, 16);
+    var glowMat = new THREE.MeshBasicMaterial({color:0x00d4ff, transparent:true, opacity:0.3});
+    var glowMesh = new THREE.Mesh(glowGeo, glowMat);
+    scene.add(glowMesh);
+
+    var mouse = {x:0,y:0};
+    document.addEventListener('mousemove', function(e){
+      mouse.x = (e.clientX/window.innerWidth)*2-1;
+      mouse.y = -(e.clientY/window.innerHeight)*2+1;
+    });
+
+    var clock = new THREE.Clock();
+    function animate(){
+      var t = clock.getElapsedTime();
+      particleSys.rotation.x = t*0.03 + mouse.y*0.1;
+      particleSys.rotation.y = t*0.04 + mouse.x*0.1;
+      lineSys.rotation.copy(particleSys.rotation);
+      glowMesh.position.set(
+        Math.sin(t*0.3)*2, Math.cos(t*0.4)*2, Math.sin(t*0.2)*2
+      );
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    window.addEventListener('resize', function(){
+      camera.aspect = window.innerWidth/window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  })();
+
+  // ========== 2. Canvas 粒子网络（前景交互） ==========
+  (function() {
+    var c = document.getElementById('three-canvas');
+    // 复用 canvas 做上层叠加
+    var overlay = document.createElement('canvas');
+    overlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:1;pointer-events:none';
+    overlay.width = window.innerWidth;
+    overlay.height = window.innerHeight;
+    document.body.appendChild(overlay);
+    var ctx = overlay.getContext('2d');
+    var particles = [];
+    var mouse = {x:-9999,y:-9999};
+    var count = Math.min(100, Math.floor(window.innerWidth*window.innerHeight/10000));
+
+    for(var i=0;i<count;i++){
+      particles.push({
+        x:Math.random()*overlay.width, y:Math.random()*overlay.height,
+        vx:(Math.random()-0.5)*0.3, vy:(Math.random()-0.5)*0.3,
+        size:Math.random()*1.5+0.5, alpha:Math.random()*0.4+0.1
+      });
+    }
+
+    function animParticles(){
+      ctx.clearRect(0,0,overlay.width,overlay.height);
+      for(var i=0;i<particles.length;i++){
+        var p = particles[i];
+        p.x+=p.vx; p.y+=p.vy;
+        if(p.x<0||p.x>overlay.width) p.vx*=-1;
+        if(p.y<0||p.y>overlay.height) p.vy*=-1;
+        var dx=mouse.x-p.x, dy=mouse.y-p.y;
+        var dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist<180&&dist>0){
+          var f=(180-dist)/180*0.5;
+          p.x-=dx/dist*f; p.y-=dy/dist*f;
+        }
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+        ctx.fillStyle='rgba(0,212,255,'+p.alpha+')';
+        ctx.fill();
+
+        for(var j=i+1;j<particles.length;j++){
+          var p2=particles[j];
+          var dx2=p.x-p2.x, dy2=p.y-p2.y;
+          var d2=Math.sqrt(dx2*dx2+dy2*dy2);
+          if(d2<120){
+            ctx.beginPath();
+            ctx.moveTo(p.x,p.y); ctx.lineTo(p2.x,p2.y);
+            ctx.strokeStyle='rgba(0,212,255,'+((1-d2/120)*0.06)+')';
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animParticles);
+    }
+    animParticles();
+
+    document.addEventListener('mousemove',function(e){mouse.x=e.clientX;mouse.y=e.clientY});
+    document.addEventListener('mouseleave',function(){mouse.x=-9999;mouse.y=-9999});
+    window.addEventListener('resize',function(){
+      overlay.width=window.innerWidth; overlay.height=window.innerHeight;
+    });
+  })();
+
+  // ========== 3. 数据流可视化背景 ==========
+  (function(){
+    var c = document.getElementById('dataflow-canvas');
+    if(!c) return;
+    var ctx = c.getContext('2d');
+    function resize(){c.width=c.parentElement.offsetWidth; c.height=c.parentElement.offsetHeight}
+    resize(); window.addEventListener('resize',resize);
+    var nodes = [];
+    var ncount = 20;
+    for(var i=0;i<ncount;i++){
+      nodes.push({
+        x:Math.random()*c.width, y:Math.random()*c.height,
+        r:Math.random()*3+2, pulse:Math.random()*Math.PI*2
+      });
+    }
+    var packets = [];
+    for(var i=0;i<6;i++){
+      packets.push({
+        from:Math.floor(Math.random()*ncount),
+        to:Math.floor(Math.random()*ncount),
+        progress:Math.random(), speed:0.003+Math.random()*0.005
+      });
+    }
+    function drawFlow(){
+      ctx.clearRect(0,0,c.width,c.height);
+      var t = Date.now()/1000;
+      // 节点
+      for(var i=0;i<nodes.length;i++){
+        var n = nodes[i];
+        var s = n.r + Math.sin(t+n.pulse)*0.5;
+        ctx.beginPath(); ctx.arc(n.x,n.y,s,0,Math.PI*2);
+        ctx.fillStyle='rgba(0,212,255,0.15)'; ctx.fill();
+      }
+      // 连线
+      for(var i=0;i<nodes.length;i++){
+        for(var j=i+1;j<nodes.length;j++){
+          var dx=nodes[i].x-nodes[j].x, dy=nodes[i].y-nodes[j].y;
+          var dist=Math.sqrt(dx*dx+dy*dy);
+          if(dist<300){
+            ctx.beginPath(); ctx.moveTo(nodes[i].x,nodes[i].y); ctx.lineTo(nodes[j].x,nodes[j].y);
+            ctx.strokeStyle='rgba(0,212,255,'+((1-dist/300)*0.06)+')'; ctx.stroke();
+          }
+        }
+      }
+      // 数据包
+      for(var i=0;i<packets.length;i++){
+        var pk = packets[i];
+        pk.progress += pk.speed;
+        if(pk.progress>=1){pk.progress=0; pk.from=Math.floor(Math.random()*ncount); pk.to=Math.floor(Math.random()*ncount)}
+        var f=nodes[pk.from], tNode=nodes[pk.to];
+        if(!f||!tNode) continue;
+        var x=f.x+(tNode.x-f.x)*pk.progress, y=f.y+(tNode.y-f.y)*pk.progress;
+        var alpha = Math.sin(pk.progress*Math.PI)*0.6;
+        ctx.beginPath(); ctx.arc(x,y,2,0,Math.PI*2);
+        ctx.fillStyle='rgba(0,212,255,'+alpha+')';
+        ctx.fill();
+        ctx.shadowBlur=10; ctx.shadowColor='rgba(0,212,255,0.3)';
+        ctx.fill();
+        ctx.shadowBlur=0;
+      }
+      requestAnimationFrame(drawFlow);
+    }
+    drawFlow();
+  })();
+
+  // ========== 4. 导航 ==========
+  var nav = document.getElementById('nav');
+  var lastScroll = 0;
+  window.addEventListener('scroll',function(){
+    var cur = window.scrollY;
+    if(nav) nav.classList.toggle('hidden',cur>lastScroll&&cur>80);
+    lastScroll = cur;
+  },{passive:true});
+
+  document.querySelectorAll('[data-nav]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      var t = document.querySelector(this.getAttribute('href'));
+      if(t) t.scrollIntoView({behavior:'smooth'});
+    });
+  });
+
+  // 移动端菜单
+  var toggle = document.querySelector('.menu-toggle');
+  var menu = document.querySelector('nav ul');
+  if(toggle&&menu){
+    toggle.addEventListener('click',function(){toggle.classList.toggle('active');menu.classList.toggle('open')});
+    menu.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){toggle.classList.remove('active');menu.classList.remove('open')})});
+  }
+
+  // ========== 5. 滚动显现 + 计数器 ==========
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if(entry.isIntersecting){
+        entry.target.classList.add('visible');
+        if(entry.target.hasAttribute('data-count')){
+          var spans = entry.target.querySelectorAll('[data-target]');
+          spans.forEach(function(el){animNum(el)});
+        }
+      }
+    });
+  },{threshold:0.15});
+
+  document.querySelectorAll('.reveal,.card,.tl-item,.stat-item,.ci').forEach(function(el){obs.observe(el)});
+
+  function animNum(el){
+    var target = parseFloat(el.getAttribute('data-target'));
+    var isFloat = target%1!==0;
+    var dur = 2000;
+    var start = performance.now();
+    function step(now){
+      var p = Math.min((now-start)/dur,1);
+      var v = (1-Math.pow(1-p,3))*target;
+      el.textContent = isFloat?v.toFixed(1):Math.floor(v);
+      if(p<1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // ========== 6. 卡片 3D 倾斜 ==========
+  if(window.matchMedia('(hover:hover)').matches){
+    document.querySelectorAll('.card').forEach(function(card){
+      card.addEventListener('mousemove',function(e){
+        var r = card.getBoundingClientRect();
+        var x=e.clientX-r.left, y=e.clientY-r.top;
+        var ry=(x/r.width-0.5)*12, rx=(y/r.height-0.5)*-12;
+        card.style.transform='perspective(800px) rotateX('+rx+'deg) rotateY('+ry+'deg) scale3d(1.04,1.04,1.04)';
+      });
+      card.addEventListener('mouseleave',function(){card.style.transform=''});
+    });
+  }
+
+  // ========== 7. 鼠标光晕 ==========
+  var glow = document.getElementById('cursorGlow');
+  if(glow){
+    document.addEventListener('mousemove',function(e){
+      glow.style.left=e.clientX+'px'; glow.style.top=e.clientY+'px';
+    });
+  }
+
+  // ========== 8. 鼠标拖尾 ==========
+  (function(){
+    var wrap = document.getElementById('trailWrap');
+    var dots = [];
+    var max = 25;
+    var mx=0,my=0;
+    document.addEventListener('mousemove',function(e){mx=e.clientX;my=e.clientY;addDot()});
+    function addDot(){
+      var d = document.createElement('div');
+      d.className = 't-dot';
+      var s = Math.random()*24+6;
+      d.style.setProperty('--s',s+'px');
+      d.style.setProperty('--o',Math.random()*0.25+0.05);
+      d.style.left=mx+'px'; d.style.top=my+'px';
+      wrap.appendChild(d); dots.push(d);
+      if(dots.length>max){var o=dots.shift();o.style.opacity='0';setTimeout(function(){o.remove()},500)}
+      setTimeout(function(){
+        d.style.opacity='0';
+        setTimeout(function(){if(d.parentNode)d.remove()},500);
+      },700);
+    }
+  })();
+})();
+  // ========== 表单提交 ==========
+  (function(){
+    var form = document.getElementById('contactForm');
+    if(!form) return;
+    var btn = document.getElementById('submitBtn');
+    var status = document.getElementById('formStatus');
+
+    function submitForm(){
+      var name = document.getElementById('formName').value.trim();
+      var email = document.getElementById('formEmail').value.trim();
+      var company = document.getElementById('formCompany').value.trim();
+      var message = document.getElementById('formMessage').value.trim();
+      if(!name || !email){
+        status.textContent = '请填写姓名和邮箱';
+        status.style.color = '#ff4757';
+        return;
+      }
+      if(!email.includes('@')){
+        status.textContent = '邮箱格式不正确';
+        status.style.color = '#ff4757';
+        return;
+      }
+      btn.textContent = '提交中...';
+      btn.disabled = true;
+      status.textContent = '';
+      fetch('/api/submit', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({name:name,email:email,company:company,message:message})
+      })
+      .then(function(r){return r.json()})
+      .then(function(data){
+        if(data.ok){
+          status.textContent = '✓ 提交成功！我们会尽快联系你';
+          status.style.color = '#00d4ff';
+          document.getElementById('formName').value='';
+          document.getElementById('formEmail').value='';
+          document.getElementById('formCompany').value='';
+          document.getElementById('formMessage').value='';
+        } else {
+          status.textContent = data.msg || '提交失败';
+          status.style.color = '#ff4757';
+        }
+      })
+      .catch(function(){
+        status.textContent = '网络错误，请稍后重试';
+        status.style.color = '#ff4757';
+      })
+      .finally(function(){
+        btn.textContent = '发送消息 →';
+        btn.disabled = false;
+      });
+    }
+
+    form.addEventListener('submit',function(e){e.preventDefault();submitForm()});
+    btn.addEventListener('click',function(e){e.preventDefault();submitForm()});
+  })();
+</script></body>
+</html>
+
+
+
+
